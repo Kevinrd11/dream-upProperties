@@ -12,6 +12,7 @@ export const blurDataUrls: Record<string, string> = {
   "/images/destination-fortuna.jpg": "data:image/webp;base64,UklGRmQAAABXRUJQVlA4IFgAAAAQAgCdASoMAAgAA4BaJbACdAD8LtKWXBZQAP7sV6S0BqcrXj7tHJEpUH1sBF/EpVW5eyOLJmfrBGNEo7bzw0VT19Rp4aTy7E4PiuDfP5z4RK64DvL0gAAA",
   "/images/destination-guanacaste.jpg": "data:image/webp;base64,UklGRlQAAABXRUJQVlA4IEgAAADwAQCdASoMAAgAA4BaJbACdAELKSlbpwAA/fzwgSPl7aYTkJngI6ysPFIsE2FqggO16C+jm17deKwg9rCKr0073wFefWRAAAA=",
   "/images/destination-san-carlos.jpg": "data:image/webp;base64,UklGRl4AAABXRUJQVlA4IFIAAAAwAgCdASoMAAgAA4BaJZgCdAYuHdBdp5UXgAD+t5Dg3FFij7GE77LYmhTOVXDZ530DHWwi0/8j44rJsniN/xULClsSkJaqMygtNi52pTjWAAAA",
+  "/images/fundadores.webp": "data:image/webp;base64,UklGRloAAABXRUJQVlA4IE4AAAAQAgCdASoMAAYAA4BaJZQAD4wReFOa+nAAAP63uBxDuBZnrtUVfpXIvv95srStY4s5L70RAhTsdQ7C//bPyW2pPl8TQE+vMqaNyjhsgAA=",
   "/images/la-fortuna-1.webp": "data:image/webp;base64,UklGRlwAAABXRUJQVlA4IFAAAADwAQCdASoMAAgAA4BaJZACdAEerd/0XgAA/tdx/C8nE3p6uAeazH/HT8Udd/sPWUxyLO1xrtr/11kEvzmjuzPT+8TprOGoh2RaVelyXQAAAA==",
   "/images/la-fortuna-2.webp": "data:image/webp;base64,UklGRlIAAABXRUJQVlA4IEYAAADwAQCdASoMAAgAA4BaJaACdADcZ6ukvlQA/oazILfXWM4TfmEMpSX6aV/VMIyi4syiW6dzJq5De8E0MeisDk84vfBPMYAA",
   "/images/lifestyle-costa-rica.jpg": "data:image/webp;base64,UklGRlgAAABXRUJQVlA4IEwAAADQAQCdASoMAAkAA4BaJZgCdAEDm8//MAD3y1tCVrAmh5hZ+92G4sx6I118Wbm6MWE9JG6GEFmKZmtWRTyWDeF4aSmmljLFgmp4E8AA",

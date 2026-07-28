@@ -291,6 +291,30 @@ export const destinations = [
   },
 ];
 
+/**
+ * Fundadores de DreamUp Properties. El orden es el de la fotografía
+ * (`/images/fundadores.webp`, de izquierda a derecha): la rejilla de tres
+ * columnas de `.founders__names` coloca cada nombre bajo su retrato. Si se
+ * reemplaza la foto, hay que revisar este orden.
+ *
+ * Los nombres y cargos son los que aparecen en el material del cliente. No hay
+ * teléfono directo, idiomas ni biografía confirmados: por eso no se publican.
+ */
+export const founders = [
+  {
+    name: "José Arias",
+    role: { es: "Director de operaciones · COO", en: "Chief Operating Officer · COO" },
+  },
+  {
+    name: "Romano",
+    role: { es: "Director ejecutivo · CEO", en: "Chief Executive Officer · CEO" },
+  },
+  {
+    name: "Leonard Cambronero",
+    role: { es: "Director financiero · CFO", en: "Chief Financial Officer · CFO" },
+  },
+];
+
 export const typeLabels: Record<Property["type"], Record<Locale, string>> = {
   house: { es: "Casa", en: "House" },
   villa: { es: "Villa", en: "Villa" },

@@ -6,7 +6,6 @@ import { useEffect, useRef, useState } from "react";
 import type { Locale } from "@/lib/content";
 import { copy, listingPath, locales, pagePath, resolveRoute } from "@/lib/content";
 import { useFavorites } from "@/lib/use-favorites";
-import { useScrollLock } from "@/lib/use-scroll-lock";
 import { contact } from "@/lib/site";
 import { CloseIcon, HeartIcon, MenuIcon } from "./icons";
 
@@ -37,7 +36,16 @@ export function SiteHeader({ locale, overlay = false }: { locale: Locale; overla
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  useScrollLock(open);
+  /*
+   * Sin bloqueo de scroll aquí, a propósito. `useScrollLock` pone
+   * `overflow: hidden` en <html>, y eso anula el `position: sticky` del propio
+   * header: con la página bajada, al abrir el menú el header saltaba a su
+   * posición estática —arriba del documento, fuera de pantalla— y el panel se
+   * iba con él, de modo que el menú no aparecía. El panel usa
+   * `overscroll-behavior: contain` para que su propio scroll no arrastre la
+   * página. El lightbox sí conserva el bloqueo: es una capa fija a pantalla
+   * completa y no depende de ningún sticky.
+   */
 
   /*
    * Menú móvil: Escape cierra y el tabulador queda dentro del header. Sin la

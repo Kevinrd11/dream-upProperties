@@ -2,26 +2,24 @@ import Link from "next/link";
 import type { Locale, Property } from "@/lib/content";
 import { copy, formatPrice, propertyPath, typeLabels } from "@/lib/content";
 import { FavoriteButton } from "./favorite-button";
-import { PinIcon } from "./icons";
+import { ArrowIcon, PinIcon } from "./icons";
 import { Photo } from "./photo";
 
 export function PropertyCard({
   property,
   locale,
   priority = false,
-  variant = "standard",
 }: {
   property: Property;
   locale: Locale;
   priority?: boolean;
-  variant?: "standard" | "lead";
 }) {
   const t = copy[locale];
   const href = propertyPath(locale, property.slug);
   const sold = property.status === "sold";
 
   return (
-    <article className={`property-card property-card--${variant} ${sold ? "is-sold" : ""}`}>
+    <article className={`property-card ${sold ? "is-sold" : ""}`}>
       <div className="property-card__media">
         <Photo
           src={property.images[0]}
@@ -43,8 +41,14 @@ export function PropertyCard({
           antes sólo navegaba la foto, y el badge encima de ella interceptaba el
           clic sin llevar a ninguna parte.
         */}
+        {/*
+          La flecha sustituye al antiguo enlace "Ver" bajo el resumen, que
+          duplicaba el destino del título y competía con él. Es decorativa: el
+          nombre accesible del enlace sigue siendo el título.
+        */}
         <h3>
           <Link className="property-card__link" href={href}>{property.title[locale]}</Link>
+          <ArrowIcon />
         </h3>
         <p className="property-price">{formatPrice(property)}</p>
         <div className="property-meta">
@@ -53,7 +57,6 @@ export function PropertyCard({
           {property.area ? <span>{property.area} m²</span> : <span>{typeLabels[property.type][locale]}</span>}
         </div>
         <p className="property-card__summary">{property.short[locale]}</p>
-        <span className="property-card__cta">{t.view}</span>
       </div>
     </article>
   );

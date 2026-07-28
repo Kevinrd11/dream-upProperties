@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import type { Locale, PageKind, Property } from "@/lib/content";
 import {
-  amenityLabels, copy, destinations, formatPrice, intentLabels, listingPath,
+  amenityLabels, copy, destinations, formatPrice, founders, intentLabels, listingPath,
   pagePath, priceInUsd, properties, propertyPath, regionLabels, typeLabels,
 } from "@/lib/content";
 import { contact, whatsappUrl } from "@/lib/site";
@@ -56,6 +56,7 @@ export function HomePage({ locale }: { locale: Locale }) {
   const es = locale === "es";
   const available = properties.filter((property) => property.status === "available");
   const featured = available.filter((property) => property.featured);
+  const [lead, ...restFeatured] = featured;
   const activeDestinations = destinations
     .map((destination) => ({
       ...destination,
@@ -66,8 +67,23 @@ export function HomePage({ locale }: { locale: Locale }) {
   return (
     <PageFrame locale={locale} overlay>
       <main id="main">
+        {/*
+          Hero a sangre: la foto ocupa el bloque entero y el texto se ancla
+          abajo sobre un doble gradiente. Antes era una rejilla 50/50 con un
+          panel negro plano al lado de la imagen.
+        */}
         <section className="hero">
-          <div className="hero-copy">
+          <div className="hero-media">
+            <Photo
+              src="/images/casa-rise-1.jpg"
+              alt={es ? "Residencia contemporánea con piscina y vista al océano en Costa Rica" : "Contemporary residence with pool and ocean view in Costa Rica"}
+              fill
+              priority
+              sizes="100vw"
+            />
+            <div className="hero-media__scrim" />
+          </div>
+          <div className="hero-inner page-shell">
             <div className="hero-copy__inner">
               <p className="eyebrow">Dream Up Properties · Costa Rica</p>
               <h1>{es ? "Propiedades en venta en Guanacaste y La Fortuna." : "Properties for sale in Guanacaste and La Fortuna."}</h1>
@@ -80,24 +96,19 @@ export function HomePage({ locale }: { locale: Locale }) {
                 <Link className="button button--light" href={listingPath(locale)}>{t.explore}<ArrowIcon /></Link>
                 <a className="button button--ghost-light" href={whatsappUrl()} target="_blank" rel="noreferrer">{t.advisor}</a>
               </div>
-              <SearchBar locale={locale} />
             </div>
-          </div>
-          <div className="hero-media">
-            <Photo
-              src="/images/casa-rise-1.jpg"
-              alt={es ? "Residencia contemporánea con piscina y vista al océano en Costa Rica" : "Contemporary residence with pool and ocean view in Costa Rica"}
-              fill
-              priority
-              sizes="(max-width: 900px) 100vw, 52vw"
-            />
-            <div className="hero-media__scrim" />
             <p className="hero-media__caption">
-              <span>{featured[0]?.title[locale]}</span>
-              <span>{featured[0]?.location[locale]}</span>
+              <span>{lead?.title[locale]}</span>
+              <span>{lead?.location[locale]}</span>
             </p>
           </div>
         </section>
+
+        {/* La búsqueda se monta sobre el borde inferior del hero: primer solape
+            blanco sobre negro y transición entre el hero y el inventario. */}
+        <div className="hero-search page-shell">
+          <SearchBar locale={locale} />
+        </div>
 
         <section className="featured section-pad">
           <div className="page-shell">
@@ -110,15 +121,25 @@ export function HomePage({ locale }: { locale: Locale }) {
                 {es ? `Ver las ${available.length} disponibles` : `View all ${available.length} available`}<ArrowIcon />
               </Link>
             </div>
-            <div className="featured-grid stagger" data-reveal>
-              {featured.map((property, index) => (
-                <PropertyCard key={property.id} property={property} locale={locale} priority={index === 0} variant={index === 0 ? "lead" : "standard"} />
-              ))}
-            </div>
           </div>
+          {lead && <FeaturedLead property={lead} locale={locale} />}
+          {restFeatured.length > 0 && (
+            <div className="page-shell">
+              <div className="property-grid property-grid--two stagger" data-reveal>
+                {restFeatured.map((property) => (
+                  <PropertyCard key={property.id} property={property} locale={locale} />
+                ))}
+              </div>
+            </div>
+          )}
         </section>
 
-        <section className="destinations-section section-pad">
+        {/*
+          Zonas como índice numerado sobre negro. Sustituye a la rejilla de
+          tarjetas con overlay oscuro. La miniatura es fija, no revelada al
+          pasar el ratón: funciona igual en táctil y no necesita JavaScript.
+        */}
+        <section className="zone-index section-pad">
           <div className="page-shell">
             <div className="section-heading" data-reveal>
               <div>
@@ -126,21 +147,31 @@ export function HomePage({ locale }: { locale: Locale }) {
                 <h2>{es ? "Empiece por el lugar, no por una lista interminable." : "Start with the place, not an endless list."}</h2>
               </div>
             </div>
-            <div className="destination-grid stagger" data-reveal>
-              {activeDestinations.map((destination) => (
-                <Link className="destination-card" key={destination.id} href={`${listingPath(locale)}?region=${destination.id}`}>
-                  <Photo src={destination.image} alt={destination.title[locale]} fill sizes="(max-width: 760px) 100vw, 33vw" />
-                  <div className="destination-overlay">
-                    <h3>{destination.title[locale]}</h3>
-                    <p>
-                      {destination.count} {destination.count === 1
-                        ? (es ? "propiedad disponible" : "available property")
-                        : (es ? "propiedades disponibles" : "available properties")}
-                    </p>
-                  </div>
-                </Link>
+            <ol className="zone-list" data-reveal>
+              {activeDestinations.map((destination, index) => (
+                <li key={destination.id}>
+                  <Link className="zone-row" href={`${listingPath(locale)}?region=${destination.id}`}>
+                    <span className="zone-row__num" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+                    <span>
+                      <span className="zone-row__name">{destination.title[locale]}</span>
+                      {/* El conteo va junto al nombre, no en una columna aparte:
+                          en móvil esa columna desaparecía y con ella el único
+                          dato real de la fila. */}
+                      <span className="zone-row__count">
+                        {destination.count} {destination.count === 1
+                          ? (es ? "propiedad disponible" : "available property")
+                          : (es ? "propiedades disponibles" : "available properties")}
+                      </span>
+                      <span className="zone-row__copy">{destination.copy[locale]}</span>
+                    </span>
+                    <span className="zone-row__thumb">
+                      <Photo src={destination.image} alt="" fill sizes="128px" />
+                    </span>
+                    <ArrowIcon />
+                  </Link>
+                </li>
               ))}
-            </div>
+            </ol>
           </div>
         </section>
 
@@ -173,29 +204,70 @@ export function HomePage({ locale }: { locale: Locale }) {
           </div>
         </section>
 
+        {/* Panel sólido anclado sobre la foto a sangre: segundo solape. */}
         <section className="seller-callout">
           <div className="seller-callout__media">
-            <Photo src="/images/sell-property.jpg" alt={es ? "Residencia presentada por Dream Up Properties" : "Residence presented by Dream Up Properties"} fill sizes="(max-width: 760px) 100vw, 50vw" />
+            <Photo src="/images/sell-property.jpg" alt={es ? "Residencia presentada por Dream Up Properties" : "Residence presented by Dream Up Properties"} fill sizes="100vw" />
           </div>
-          <div className="seller-callout__copy" data-reveal>
-            <p className="section-kicker">{es ? "Para propietarios" : "For owners"}</p>
-            <h2>{es ? "¿Está considerando vender una propiedad?" : "Considering selling a property?"}</h2>
-            <p>{es ? "Conversemos sobre valoración, fotografía, presentación y el perfil de comprador adecuado para su propiedad." : "Let’s discuss valuation, photography, presentation and the right buyer profile for your property."}</p>
-            <Link className="button button--light" href={pagePath(locale, "sell")}>{es ? "Consultar sobre mi propiedad" : "Discuss my property"}<ArrowIcon /></Link>
+          <div className="page-shell">
+            <div className="seller-callout__panel" data-reveal>
+              <p className="section-kicker">{es ? "Para propietarios" : "For owners"}</p>
+              <h2>{es ? "¿Está considerando vender una propiedad?" : "Considering selling a property?"}</h2>
+              <p>{es ? "Conversemos sobre valoración, fotografía, presentación y el perfil de comprador adecuado para su propiedad." : "Let’s discuss valuation, photography, presentation and the right buyer profile for your property."}</p>
+              <Link className="button button--light" href={pagePath(locale, "sell")}>{es ? "Consultar sobre mi propiedad" : "Discuss my property"}<ArrowIcon /></Link>
+            </div>
           </div>
         </section>
 
-        <section className="contact-close page-shell section-pad" data-reveal>
-          <div className="contact-close__intro">
-            <p className="section-kicker">{es ? "Contacto" : "Contact"}</p>
-            <h2>{es ? "Cuéntenos qué propiedad está evaluando." : "Tell us which property you are considering."}</h2>
-            <p>{es ? "Puede escribir por WhatsApp, llamar o dejar una consulta breve." : "You can message us on WhatsApp, call or leave a short enquiry."}</p>
-            <ContactDirect locale={locale} />
+        <section className="contact-close section-pad">
+          <div className="page-shell contact-close__grid" data-reveal>
+            <div className="contact-close__intro">
+              <p className="section-kicker">{es ? "Contacto" : "Contact"}</p>
+              <h2>{es ? "Cuéntenos qué propiedad está evaluando." : "Tell us which property you are considering."}</h2>
+              <p>{es ? "Puede escribir por WhatsApp, llamar o dejar una consulta breve." : "You can message us on WhatsApp, call or leave a short enquiry."}</p>
+              <ContactDirect locale={locale} />
+            </div>
+            <LeadForm locale={locale} />
           </div>
-          <LeadForm locale={locale} />
         </section>
       </main>
     </PageFrame>
+  );
+}
+
+/**
+ * La destacada principal: la foto sangra hasta el borde izquierdo de la
+ * ventana y el panel blanco se monta sobre ella. No usa `PropertyCard` porque
+ * su jerarquía es la contraria —el panel manda sobre la foto— y forzarlo con
+ * un `variant` obligaba a anular media docena de reglas.
+ */
+function FeaturedLead({ property, locale }: { property: Property; locale: Locale }) {
+  const t = copy[locale];
+  return (
+    <div className="featured-lead" data-reveal>
+      <div className="featured-lead__media">
+        <Photo
+          src={property.images[0]}
+          alt={property.title[locale]}
+          fill
+          priority
+          sizes="(max-width: 900px) 100vw, 62vw"
+        />
+      </div>
+      <div className="featured-lead__panel">
+        <p className="section-kicker">{locale === "es" ? "Destacada" : "Featured"}</p>
+        <h3>{property.title[locale]}</h3>
+        <p className="property-location"><PinIcon />{property.location[locale]}</p>
+        <p className="featured-lead__price">{formatPrice(property)}</p>
+        <div className="property-meta">
+          <span>{property.bedrooms} {t.beds}</span>
+          <span>{property.bathrooms} {t.baths}</span>
+          {property.area ? <span>{property.area} m²</span> : <span>{typeLabels[property.type][locale]}</span>}
+        </div>
+        <p className="featured-lead__summary">{property.short[locale]}</p>
+        <Link className="button" href={propertyPath(locale, property.slug)}>{t.view}<ArrowIcon /></Link>
+      </div>
+    </div>
   );
 }
 
@@ -469,8 +541,8 @@ export function InfoPage({ locale, kind }: { locale: Locale; kind: InfoPageKind 
       body: es ? "Conversemos sobre valoración, fotografía, posicionamiento y el perfil de comprador adecuado." : "Let’s discuss valuation, photography, positioning and the right buyer profile.",
     },
     about: {
-      title: es ? "Acompañamiento inmobiliario con perspectiva local y trato humano." : "Real estate guidance shaped by local perspective and human service.",
-      body: es ? "DreamUp conecta compradores, inversionistas y propietarios con oportunidades en Costa Rica. Nuestro trabajo empieza escuchando y continúa con información ordenada, comunicación directa y seguimiento." : "DreamUp connects buyers, investors and owners with opportunities in Costa Rica. Our work starts by listening and continues with organized information, direct communication and follow-through.",
+      title: es ? "Entre Costa Rica y Estados Unidos, una forma más profesional y segura de comprar y vender." : "Between Costa Rica and the United States, a more professional and secure way to buy and sell.",
+      body: es ? "DreamUp Properties (DUP) nace en ese cruce con una misión concreta: transformar la experiencia en bienes raíces. Construimos una plataforma que ordena la conexión entre compradores y vendedores, y que respalda el trabajo de nuestros agentes independientes." : "DreamUp Properties (DUP) was born at that crossroads with a clear mission: to transform the real estate experience. We have built a platform that structures the connection between buyers and sellers, and supports the work of our independent agents.",
     },
     contact: {
       title: es ? "Cuéntenos qué está buscando. Empecemos por una conversación." : "Tell us what you’re looking for. Let’s start with a conversation.",
@@ -498,13 +570,7 @@ export function InfoPage({ locale, kind }: { locale: Locale; kind: InfoPageKind 
           </section>
         )}
 
-        {kind === "about" && (
-          <section className="page-shell section-pad editorial-copy" id="next" data-reveal>
-            <h2>{es ? "Una consulta empieza con información ordenada." : "An enquiry starts with organized information."}</h2>
-            <p>{es ? "Dream Up presenta inventario verificable, fotografías reales y vías de contacto directo. La disponibilidad, los precios y las condiciones se confirman antes de coordinar una visita o tomar una decisión." : "Dream Up presents verifiable inventory, real photographs and direct contact channels. Availability, prices and conditions are confirmed before arranging a visit or making a decision."}</p>
-            <ContactDirect locale={locale} />
-          </section>
-        )}
+        {kind === "about" && <AboutSections locale={locale} />}
 
         {kind === "sell" && (
           <section className="page-shell section-pad sell-process" id="next" data-reveal>
@@ -514,16 +580,124 @@ export function InfoPage({ locale, kind }: { locale: Locale; kind: InfoPageKind 
           </section>
         )}
 
-        <section
-          className={kind === "contact" ? "contact-close page-shell section-pad" : kind === "sell" ? "page-shell section-pad" : "contact-section page-shell section-pad"}
-          id={kind === "sell" || kind === "contact" ? "next" : undefined}
-          data-reveal
-        >
-          <LeadForm locale={locale} intent={kind === "sell" ? "seller" : kind} />
-          {kind === "contact" && <ContactDirect locale={locale} />}
-        </section>
+        {kind === "contact" ? (
+          <section className="contact-close section-pad" id="next">
+            <div className="page-shell contact-close__grid" data-reveal>
+              <div className="contact-close__intro">
+                <ContactDirect locale={locale} />
+              </div>
+              <LeadForm locale={locale} intent={kind} />
+            </div>
+          </section>
+        ) : (
+          <section
+            className={kind === "sell" ? "page-shell section-pad" : "contact-section page-shell section-pad"}
+            id={kind === "sell" ? "next" : undefined}
+            data-reveal
+          >
+            <LeadForm locale={locale} intent={kind === "sell" ? "seller" : kind} />
+          </section>
+        )}
       </main>
     </PageFrame>
+  );
+}
+
+/**
+ * Cuerpo de Nosotros. Es la página que sostiene la confianza del sitio y la
+ * única con material propio del cliente —la historia y la foto de los tres
+ * fundadores—, así que se separa de `InfoPage` en lugar de crecer dentro del
+ * `data` de esa función.
+ */
+function AboutSections({ locale }: { locale: Locale }) {
+  const es = locale === "es";
+  const values = es
+    ? ["Unidad", "Comunicación", "Empatía", "Profesionalismo", "Ética"]
+    : ["Unity", "Communication", "Empathy", "Professionalism", "Ethics"];
+
+  return (
+    <>
+      <section className="page-shell section-pad editorial-copy" id="next" data-reveal>
+        <h2>{es ? "Una estructura construida desde el primer año." : "A structure built from the first year."}</h2>
+        <p>
+          {es
+            ? "Desde el inicio nos dedicamos a forjar una base sólida para nuestros clientes y asesores, y a consolidar nuestra presencia en el mercado. Atendemos con especial cuidado a la comunidad DreamUp, que sigue creciendo, con el propósito de mejorar de forma continua la experiencia de quienes nos consultan."
+            : "From the outset we have worked to build a solid foundation for our clients and advisors, and to establish our presence in the market. We pay particular attention to the growing DreamUp community, with the aim of continually improving the experience of everyone who contacts us."}
+        </p>
+        <p>
+          {es
+            ? "En el corto plazo el trabajo es concreto: facilitar la conexión entre compradores y vendedores y crear el ambiente que permite cerrar transacciones con claridad."
+            : "In the short term the work is concrete: to make the connection between buyers and sellers easier, and to create the conditions in which transactions close with clarity."}
+        </p>
+      </section>
+
+      {/*
+        Los tres retratos vienen en una sola imagen del cliente, recortada para
+        quitarle el titular en español. Los nombres van en HTML, no dentro de la
+        foto: escalan, se seleccionan y sirven en los dos idiomas. La rejilla de
+        tres columnas los alinea bajo su retrato.
+      */}
+      <section className="founders section-pad" data-reveal>
+        <div className="page-shell">
+          <p className="section-kicker">{es ? "Fundadores" : "Founders"}</p>
+          <h2>{es ? "Quiénes están detrás de DreamUp Properties." : "The people behind DreamUp Properties."}</h2>
+          <figure className="founders__figure">
+            <Photo
+              src="/images/fundadores.webp"
+              alt={
+                es
+                  ? "Los tres fundadores de DreamUp Properties: José Arias, Romano y Leonard Cambronero"
+                  : "The three founders of DreamUp Properties: José Arias, Romano and Leonard Cambronero"
+              }
+              width={1127}
+              height={580}
+              sizes="(max-width: 1180px) 100vw, 960px"
+            />
+            <figcaption className="founders__names">
+              {founders.map((founder) => (
+                <span key={founder.name}>
+                  <strong>{founder.name}</strong>
+                  <span>{founder.role[locale]}</span>
+                </span>
+              ))}
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section className="page-shell section-pad editorial-columns" data-reveal>
+        <div>
+          <h2>{es ? "Corto plazo" : "Short term"}</h2>
+          <p>{es ? "Facilitar la conexión entre compradores y vendedores dentro de un entorno ordenado y verificable." : "Make the connection between buyers and sellers easier within an orderly, verifiable environment."}</p>
+        </div>
+        <div>
+          <h2>{es ? "Mediano plazo" : "Medium term"}</h2>
+          <p>{es ? "Expandirnos a nivel nacional para acercar más agentes y más compradores a las oportunidades que ofrecemos." : "Expand nationally, bringing more agents and more buyers to the opportunities we offer."}</p>
+        </div>
+        <div>
+          <h2>{es ? "Largo plazo" : "Long term"}</h2>
+          <p>{es ? "Mirar al horizonte internacional, con Colombia y Argentina como mercados de interés por sus cualidades tropicales y comerciales." : "Look to international horizons, with Colombia and Argentina as markets of interest for their tropical and commercial qualities."}</p>
+        </div>
+      </section>
+
+      <section className="page-shell section-pad editorial-copy" data-reveal>
+        <h2>{es ? "Por qué emprendimos este camino." : "Why we started down this road."}</h2>
+        <p>
+          {es
+            ? "La respuesta es clara: crear un entorno más profesional y seguro en la industria de bienes raíces. Nos apoyamos en la solidez de mercados y países consolidados para trasladar esa manera de trabajar a nuestros clientes, con propiedades bien presentadas y un acompañamiento personalizado que suma el trato humano al servicio profesional."
+            : "The answer is straightforward: to create a more professional and secure environment in the real estate industry. We draw on the standards of established markets and countries to bring that way of working to our clients, with well-presented properties and personal guidance that adds a human touch to professional service."}
+        </p>
+        <ul className="about-values">
+          {values.map((value) => <li key={value}>{value}</li>)}
+        </ul>
+      </section>
+
+      <section className="page-shell section-pad editorial-copy" data-reveal>
+        <h2>{es ? "Una consulta empieza con información ordenada." : "An enquiry starts with organized information."}</h2>
+        <p>{es ? "Dream Up presenta inventario verificable, fotografías reales y vías de contacto directo. La disponibilidad, los precios y las condiciones se confirman antes de coordinar una visita o tomar una decisión." : "Dream Up presents verifiable inventory, real photographs and direct contact channels. Availability, prices and conditions are confirmed before arranging a visit or making a decision."}</p>
+        <ContactDirect locale={locale} />
+      </section>
+    </>
   );
 }
 

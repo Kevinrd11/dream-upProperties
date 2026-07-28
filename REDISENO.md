@@ -13,10 +13,64 @@
 | **2 · Reestructura del inicio** | **Hecha** (26 jul 2026) | Inicio de 10 a 6 bloques; producto antes que discurso |
 | **3 · Fichas y listado** | **Hecha con los datos actuales** (26 jul 2026) | Catálogo simplificado, tarjetas completas y navegación entre fichas |
 | **4 · Responsive, rendimiento y accesibilidad** | **Hecha** (26 jul 2026) | QA a 390 px, consola limpia, build y auditoría aprobados |
+| **5 · Profundidad monocromática** | **Hecha** (26 jul 2026) | Escala de 8 pasos, header claro, ritmo de secciones roto, grado fotográfico |
 
-La sección de equipo, credenciales, testimonios, datos técnicos y mapas no se
-publicó porque esa información no existe en el proyecto. El cliente eligió
-limitar esta entrega al contenido verificable actual.
+Los testimonios, los datos técnicos y los mapas no se publicaron porque esa
+información no existe en el proyecto. El cliente eligió limitar esta entrega al
+contenido verificable actual.
+
+**Actualización (27 jul 2026).** El cliente aportó su relato institucional y la
+foto de los tres fundadores, así que *Nosotros* deja de ser un párrafo suelto:
+origen y misión, trayectoria, fundadores con nombre y cargo, plazos de expansión
+(nacional, después Colombia y Argentina), valores y cierre de contacto. Del
+insumo bloqueante nº 2 sólo llegaron **nombre, cargo y retrato**: no hay idiomas,
+teléfono directo ni biografía, y por eso el asesor asignado en la ficha
+(`agentId`) sigue sin activarse.
+
+## Lo que entró en la fase 5
+
+El monocromo de las fases 1–4 se había quedado en **dos valores** —negro `#0a0a0a`
+sobre papel `#fbfaf7`—, con `--radius: 2px`, sin elevación y con un hairline de 1px
+en cada borde. El resultado no se leía como editorial sino como wireframe. Y el
+ritmo `section-kicker → h2 → rejilla` seguía repitiéndose: se había eliminado el
+nombre `eyebrow`, no el patrón.
+
+| Cambio | Dónde |
+|---|---|
+| Escala neutra cálida de 8 pasos (`--ink-950` … `--ink-050`) en lugar de negro/papel. Hairlines en alfa (`--line`, `--line-2`) para que el mismo token sirva sobre papel y sobre la banda hueso | `globals.css` tokens |
+| Radios (`--r: 4px`, `--r-pill`) y dos sombras cálidas usadas sólo en cinco sitios: búsqueda del hero, `lead-form`, `property-contact`, `contact-bar` y el FAB. Las `property-card` siguen planas | `globals.css` |
+| Titulares a peso 300 con `font-optical-sizing`. Precios y cifras clave en serif con `tabular-nums`. Micro-etiquetas de `.78rem/.15em` a `.7rem/.11em` | `globals.css` |
+| Grado fotográfico uniforme `saturate(.86) contrast(1.06) brightness(.99)` en toda foto, anulado en el lightbox. Las 22 imágenes vienen de fuentes distintas y sin él se leían como un collage | `photo.tsx`, `globals.css` |
+| **Header claro.** La barra negra permanente desaparece: papel con hairline por defecto, transparente con gradiente sólo mientras flota sobre el hero, y papel translúcido con `backdrop-filter` al bajar. El panel móvil acompaña, también claro | `globals.css` |
+| **Hero a sangre**: la foto ocupa el bloque entero con doble gradiente y el texto se ancla abajo. La búsqueda sale a una tarjeta blanca que se monta sobre el borde inferior | `pages.tsx`, `globals.css` |
+| **Destacada solapada**: foto a sangre por la izquierda y panel blanco montado encima (`FeaturedLead`, componente propio). Las otras dos destacadas quedan debajo en rejilla de dos | `pages.tsx`, `globals.css` |
+| **Zonas como índice numerado** sobre negro, con miniatura fija e inversión a papel en hover/foco. Sustituye a la rejilla de tarjetas con overlay oscuro | `pages.tsx`, `globals.css` |
+| **Panel de vendedor anclado** sobre foto a sangre, en lugar de la rejilla 50/50 | `pages.tsx`, `globals.css` |
+| **Cierre asimétrico** sobre banda hueso, con el formulario desplazado respecto al titular | `pages.tsx`, `globals.css` |
+| Tarjeta: la regla superior negra pasa a hairline que se oscurece en hover; foto con radio y marco interior; etiquetas en píldora con `backdrop-filter`; precio en serif; el enlace "Ver" bajo el resumen se sustituye por una flecha junto al título | `property-card.tsx`, `globals.css` |
+
+Cuatro correcciones que aparecieron al verificar en pantalla y no estaban previstas:
+
+- **El menú móvil no aparecía** con la página bajada. `useScrollLock` pone
+  `overflow: hidden` en `<html>` y eso anula el `position: sticky` del header: el
+  header saltaba a su posición estática, fuera de pantalla, y el panel se iba con
+  él. Se retira el bloqueo del menú —el panel usa `overscroll-behavior: contain`— y
+  se conserva en el lightbox, que es una capa fija y no depende de ningún sticky.
+- `--line-2` se fijó en `.48` de alfa, no menos: es el mínimo que deja el borde de
+  un control en 3.47:1 sobre papel. Por debajo, los botones outline y los chips
+  volvían a fallar el 3:1 que corrigió la fase 1.
+- La etiqueta del consentimiento heredaba las versalitas con tracking de los
+  `label > span` del formulario. Es una frase entera: se excluye `.consent`.
+- El FAB de WhatsApp pisaba el botón de la tarjeta de búsqueda del inicio. Pasa a
+  colocarse en el margen exterior del shell cuando hay hueco.
+
+Verificado: `typecheck`, `lint`, `build` (74 páginas), las ocho rutas en 200 sobre
+la build de producción, consola limpia, sin desbordamiento horizontal a 390 px, el
+anillo de foco visible sobre fondo claro y oscuro —incluida la fila de zona, que se
+invierte al recibir el foco— y el menú móvil abriéndose con la página bajada.
+**No verificado en pantalla**: `prefers-reduced-motion`, que no se puede forzar
+desde esta automatización; el bloqueo CSS y la comprobación en `reveal.tsx` siguen
+intactos y sólo se les añadió el `clip-path` de las imágenes grandes.
 
 ## Rediseño monocromático implementado
 
