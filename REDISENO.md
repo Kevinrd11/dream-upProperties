@@ -14,6 +14,7 @@
 | **3 · Fichas y listado** | **Hecha con los datos actuales** (26 jul 2026) | Catálogo simplificado, tarjetas completas y navegación entre fichas |
 | **4 · Responsive, rendimiento y accesibilidad** | **Hecha** (26 jul 2026) | QA a 390 px, consola limpia, build y auditoría aprobados |
 | **5 · Profundidad monocromática** | **Hecha** (26 jul 2026) | Escala de 8 pasos, header claro, ritmo de secciones roto, grado fotográfico |
+| **6 · Movimiento y transiciones** | **Hecha** (7 ago 2026) | Hero como secuencia anclada con máscara `DREAMUP`, sistema de revelado con variantes, progresión de la guía |
 
 Los testimonios, los datos técnicos y los mapas no se publicaron porque esa
 información no existe en el proyecto. El cliente eligió limitar esta entrega al
@@ -26,6 +27,48 @@ origen y misión, trayectoria, fundadores con nombre y cargo, plazos de expansi�
 insumo bloqueante nº 2 sólo llegaron **nombre, cargo y retrato**: no hay idiomas,
 teléfono directo ni biografía, y por eso el asesor asignado en la ficha
 (`agentId`) sigue sin activarse.
+
+## Lo que entró en la fase 6
+
+El movimiento del sitio se resolvía entero con un `[data-reveal]` de
+`opacity` + `translateY(14px)`: correcto, pero idéntico en cada sección y sin
+un solo momento memorable. La fase 6 añade una transición principal y rompe esa
+uniformidad, sin tocar contenido, precios, rutas, filtros, favoritos ni
+formularios.
+
+| Cambio | Dónde |
+|---|---|
+| **Hero como secuencia anclada.** `.hero-scene` mide una pantalla más el recorrido (160vh escritorio / 110vh tablet / 60vh móvil / 0 con movimiento reducido) y `.hero` se queda pegada dentro con `position: sticky`. El progreso lo lee ScrollTrigger; **el anclaje no lo hace `pin`**, que envolvería el bloque y haría saltar al buscador | `pages.tsx`, `globals.css`, `home-motion.tsx` |
+| **Máscara tipográfica `DREAMUP`.** Un `<mask>` dentro del propio SVG recorta la palabra sobre un rectángulo de tinta, así que dentro de las letras se ve la misma fotografía del hero. No es `mask-image` de CSS (irregular en Safari) ni `background-clip: text` (obligaría a descargar la foto fuera de `next/image`). `viewBox` de 100×24 con `meet` y `textLength`: encaja de 390 px a 2560 sin una consulta de medios. `DREAM` en 700 y `UP` en 300, como el logotipo | `pages.tsx`, `globals.css` |
+| **Entrada al cargar de 1,15 s**: etiqueta, titular por líneas, párrafo, los dos CTA escalonados y el pie con la propiedad. Todo en CSS: sin JavaScript no queda nada oculto | `globals.css`, `split-lines.tsx` |
+| **Velo de papel** al final del recorrido, para que el hero ceda al fondo claro del buscador sin corte | `globals.css` |
+| **Sistema de revelado con variantes.** La variante viaja en el valor del atributo (`head`, `cards`, `panel`, `zones`, `steps`, `calm`, `mask-*`, `from-left`), de modo que `data-reveal` a secas sigue funcionando en las páginas no tocadas. Se acabó el mismo recorrido en todas partes | `globals.css` |
+| **Progresión de la guía**: raíl que se rellena con el scroll y un punto por paso. Vertical y no horizontal porque los pasos van apilados en su columna; en horizontal habría que rehacer la banda entera | `pages.tsx`, `globals.css`, `home-motion.tsx` |
+| **Umbral del header atado a la escena.** Con 40 px fijos la barra pasaba a papel a los dos dedos de scroll y se quedaba en tinta oscura sobre foto oscura toda la transición. Ahora conmuta al 86 % del recorrido, justo con el velo | `site-header.tsx` |
+| **El FAB de WhatsApp se repliega** mientras el buscador está en pantalla: en móvil caía encima de su botón. WhatsApp sigue a un toque en «Hablar con un asesor», que es el mismo enlace | `whatsapp-fab.tsx`, `globals.css` |
+
+Tres cosas que aparecieron al verificar en pantalla:
+
+- **`clip-path` mata al `IntersectionObserver`.** Un recorte que deja la caja en
+  cero anula también la intersección que mide el observador: el elemento nunca
+  entra en pantalla «lo suficiente» y se queda esperando su turno para siempre.
+  La foto destacada y la del vendedor no llegaban a aparecer. El recorte pasa a
+  un `.mask-inner` interior y el elemento observado queda sin clipar.
+- **`getBBox()` devuelve una caja vacía dentro de un `<mask>`**, que no se
+  renderiza. El `svgOrigin` que GSAP deduce de ella sale desplazado y la palabra
+  crecía hacia la derecha hasta salirse de la pantalla. El `transform` del grupo
+  se escribe a mano en coordenadas del viewBox, sin nada que medir.
+- El gradiente del hero se separó de `.hero-media`: la foto escala y el
+  gradiente no. Además cede hasta `.24` durante la máscara, para que dentro de
+  las letras haya fotografía y no fotografía bajo un velo.
+
+**No hay carrusel en el hero** —una sola fotografía estática, cuyo pie nombra
+esa misma propiedad—, así que no había nada que pausar durante la secuencia.
+
+Sobre el movimiento reducido: se desactivan anclaje, parallax y escalas, el hero
+vuelve a ser una sección de una pantalla, la máscara y el velo desaparecen, y
+los tres pasos de la guía se dan por vistos. Nada queda oculto esperando a que
+una animación se ejecute.
 
 ## Lo que entró en la fase 5
 

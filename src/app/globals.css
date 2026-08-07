@@ -146,6 +146,9 @@ svg {
 }
 .button:hover { background: var(--ink-900); transform: translateY(-1px); box-shadow: var(--shadow-1); }
 .button:active { transform: none; box-shadow: none; }
+/* Microinteracción direccional: la flecha adelanta al botón. */
+.button--travel svg { transition: transform .25s var(--ease); }
+.button--travel:hover svg, .button--travel:focus-visible svg { transform: translateX(5px); }
 .button svg, .text-link svg { width: 18px; flex: none; }
 .button--small { min-height: var(--tap); padding: 8px 16px; }
 .button--light { background: var(--white); border-color: var(--white); color: var(--ink-950); }
@@ -259,16 +262,32 @@ svg {
 .site-header--overlay:not(.is-scrolled):not(.is-open) .header-contact:hover { background: var(--ink-050); }
 .menu-toggle, .mobile-menu { display: none; }
 
-/* Hero a sangre
- * Antes: rejilla 50/50 con un panel negro y una foto. La foto ahora ocupa todo
- * el bloque y el texto se ancla abajo sobre un gradiente. */
+/* Hero — secuencia anclada
+ * La foto ocupa el bloque entero y el texto se ancla abajo sobre un gradiente.
+ * Lo nuevo es el recorrido: `.hero-scene` mide una pantalla más el trayecto de
+ * la transición y `.hero` se queda pegada dentro con `position: sticky`. El
+ * anclaje es de CSS y no el `pin` de ScrollTrigger a propósito: GSAP tendría
+ * que envolver el bloque en contenedores propios, y ese envoltorio es lo que
+ * hace saltar de posición al buscador que viene justo debajo.
+ * Consecuencia útil: si la capa de movimiento no llega a cargar, esto es una
+ * sección normal de una pantalla con un poco de aire debajo. */
+.hero-scene {
+  --hero-travel: 160vh;
+  position: relative; z-index: 0;
+  height: calc(100svh + var(--hero-travel));
+}
 .hero {
-  position: relative;
-  min-height: clamp(660px, 92vh, 900px);
+  position: sticky; top: 0;
+  height: 100vh; height: 100svh;
   display: flex; align-items: flex-end;
   background: var(--ink-950); color: var(--white);
   overflow: hidden;
 }
+/* `will-change` sólo mientras la secuencia está viva: lo pone y lo quita el
+   propio ScrollTrigger al entrar y salir del tramo. */
+.hero-scene.is-live .hero-media,
+.hero-scene.is-live .hero-wordmask,
+.hero-scene.is-live .hero-veil { will-change: transform, opacity; }
 .hero-media { position: absolute; inset: 0; }
 .hero-media img { object-fit: cover; }
 /* Doble gradiente: arriba para que el header transparente se lea, abajo para
@@ -293,6 +312,57 @@ svg {
   border-top: 1px solid var(--light-line-2); color: var(--white);
   font-size: var(--text-xs);
 }
+
+/* Máscara tipográfica
+ * El recorte lo hace un <mask> dentro del propio SVG: un rectángulo de tinta
+ * cubre la pantalla y DREAMUP queda como hueco, de modo que dentro de las
+ * letras se ve la misma fotografía del hero. No es `mask-image` de CSS porque
+ * referenciar una máscara SVG desde HTML sigue siendo irregular en Safari, y
+ * no es `background-clip: text` porque obligaría a descargar la foto por
+ * segunda vez fuera de `next/image`.
+ * El `viewBox` de 100×24 con `meet` hace el trabajo responsive: la palabra se
+ * escala al ancho disponible y queda centrada, sin una sola consulta de medios. */
+.hero-wordmask {
+  --wm-gap: min(12.5vw, 190px);
+  position: absolute; inset: 0; z-index: 2;
+  opacity: 0; pointer-events: none;
+}
+/* Anula el trazo heredado de la regla global de `svg`. */
+.hero-wordmask__svg {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  fill: none; stroke: none;
+}
+.hero-wordmask__text { font-family: var(--sans); font-weight: 700; }
+.hero-wordmask__phrase {
+  position: absolute; left: 0; right: 0; top: calc(50% + var(--wm-gap));
+  margin: 0; padding-inline: 24px;
+  color: var(--light-muted); font-size: var(--text-sm); letter-spacing: .02em;
+  text-align: center; text-wrap: balance;
+  opacity: 0;
+}
+/* Velo de papel al final del recorrido: el hero cede al fondo claro del
+   buscador sin el corte duro entre negro y papel. */
+.hero-veil {
+  position: absolute; inset: 0; z-index: 3;
+  background: var(--ink-050); opacity: 0; pointer-events: none;
+}
+
+/* Entrada al cargar la página: etiqueta, titular por líneas, párrafo, los dos
+   CTA escalonados y por último el pie con la propiedad. 1,15 s en total. */
+.hero-intro .eyebrow { animation: heroIn .6s var(--ease) .04s backwards; }
+.hero-intro h1 { animation: heroIn .66s var(--ease) .14s backwards; }
+/* Una vez partido en líneas manda la animación de cada línea, no la del bloque. */
+.hero-intro h1.is-split { animation: none; }
+.hero-intro .hero-lede { animation: heroIn .58s var(--ease) .42s backwards; }
+.hero-intro .hero-actions > * { animation: heroIn .52s var(--ease) backwards; }
+.hero-intro .hero-actions > *:nth-child(1) { animation-delay: .52s; }
+.hero-intro .hero-actions > *:nth-child(2) { animation-delay: .6s; }
+.hero-intro .hero-media__caption { animation: heroIn .5s var(--ease) .64s backwards; }
+.sl-word { display: inline-block; }
+.sl-line { display: block; overflow: hidden; padding-bottom: .1em; margin-bottom: -.1em; }
+.sl-line__in { display: block; animation: lineIn .8s var(--ease) backwards; }
+@keyframes heroIn { from { opacity: 0; transform: translateY(18px); } }
+@keyframes lineIn { from { transform: translateY(105%); } }
 
 /* La búsqueda sale del hero oscuro y se monta sobre su borde inferior: es el
    primer solape literal blanco sobre negro y resuelve la transición dura
@@ -342,8 +412,13 @@ svg {
   align-items: center;
   margin-bottom: 72px; padding-right: var(--bleed);
 }
-.featured-lead__media { position: relative; min-height: clamp(460px, 46vw, 640px); background: var(--ink-200); }
-.featured-lead__media img { object-fit: cover; }
+.featured-lead__media {
+  position: relative; min-height: clamp(460px, 46vw, 640px);
+  overflow: hidden; background: var(--ink-200);
+}
+.featured-lead__media img { object-fit: cover; transition: transform .7s var(--ease); }
+.featured-lead:hover .featured-lead__media img,
+.featured-lead:focus-within .featured-lead__media img { transform: scale(1.03); }
 .featured-lead__panel {
   position: relative; z-index: 1;
   margin-left: -72px; padding: clamp(30px, 3.4vw, 48px);
@@ -476,17 +551,21 @@ svg {
   opacity: .5; font-variant-numeric: tabular-nums;
 }
 .zone-row__name {
-  display: block;
+  display: block; overflow: hidden;
+  padding-bottom: .06em; margin-bottom: -.06em;
   font-family: var(--serif); font-size: clamp(1.7rem, 3vw, 2.6rem);
   font-weight: 300; letter-spacing: -.025em; line-height: 1.05;
 }
+.zone-row__name > span { display: block; }
 .zone-row__count { display: block; margin: 6px 0 5px; font-size: var(--text-xs); letter-spacing: .04em; opacity: .8; }
 .zone-row__copy { display: block; max-width: 480px; color: inherit; opacity: .6; font-size: var(--text-sm); }
 .zone-row__thumb {
   position: relative; width: 128px; height: 84px; flex: none;
   overflow: hidden; border-radius: var(--r); background: var(--ink-900);
 }
-.zone-row__thumb img { object-fit: cover; }
+.zone-row__thumb-inner { position: absolute; inset: -6% 0; display: block; }
+.zone-row__thumb img { object-fit: cover; transition: transform .5s var(--ease); }
+.zone-row:hover .zone-row__thumb img, .zone-row:focus-visible .zone-row__thumb img { transform: scale(1.06); }
 .zone-row > svg { width: 20px; flex: none; transition: transform .3s var(--ease); }
 .zone-row:hover > svg { transform: translateX(6px); }
 
@@ -499,12 +578,31 @@ svg {
 .guidance-intro h2 { max-width: 590px; }
 .guidance-intro > p:not(.section-kicker) { max-width: 590px; color: var(--ink-500); font-size: var(--text-xl); }
 .guidance-intro .text-link { margin-top: 20px; }
-.guidance-steps { border-top: 1px solid var(--line-2); }
-.guidance-steps > div { padding: 28px 0; border-bottom: 1px solid var(--line); display: grid; gap: 8px; }
-.guidance-steps h3 {
-  margin: 0; font-family: var(--serif); font-size: 1.75rem; font-weight: 300; letter-spacing: -.02em;
+/* Los tres pasos como progresión: un raíl que se rellena con el scroll y un
+   punto por paso que se marca al entrar en el área activa. El raíl es vertical
+   porque los pasos van apilados en su columna; en horizontal habría que
+   rehacer la banda entera, que es justo lo que aquí no toca. */
+.guidance-steps { position: relative; padding-left: 30px; border-top: 1px solid var(--line-2); }
+.guidance-steps__rail { position: absolute; left: 0; top: 0; bottom: 0; width: 1px; background: var(--line); }
+.guidance-steps__rail-fill {
+  position: absolute; inset: 0; background: var(--ink-950);
+  transform: scaleY(0); transform-origin: top;
 }
-.guidance-steps p { margin: 0; max-width: 46ch; color: var(--ink-500); font-size: var(--text-sm); }
+.guidance-step { position: relative; padding: 28px 0; border-bottom: 1px solid var(--line); display: grid; gap: 8px; }
+.guidance-step::before {
+  content: ""; position: absolute; left: -35px; top: 38px;
+  width: 9px; height: 9px; border-radius: var(--r-pill);
+  border: 1px solid var(--line-2); background: var(--ink-050);
+  transition: background .4s var(--ease), border-color .4s var(--ease), transform .4s var(--ease);
+}
+.guidance-step.is-active::before { background: var(--ink-950); border-color: var(--ink-950); transform: scale(1.3); }
+.guidance-step h3 {
+  margin: 0; color: var(--ink-700);
+  font-family: var(--serif); font-size: 1.75rem; font-weight: 300; letter-spacing: -.02em;
+  transition: color .45s var(--ease);
+}
+.guidance-step.is-active h3 { color: var(--ink-950); }
+.guidance-step p { margin: 0; max-width: 46ch; color: var(--ink-500); font-size: var(--text-sm); }
 
 /* Panel de vendedor anclado sobre la foto — segundo solape. */
 .seller-callout {
@@ -513,8 +611,9 @@ svg {
   display: grid; align-items: center;
   background: var(--ink-950); color: var(--white);
 }
-.seller-callout__media { position: absolute; inset: 0; }
-.seller-callout__media img { object-fit: cover; }
+.seller-callout__media { position: absolute; inset: 0; overflow: hidden; }
+.seller-callout__media img { object-fit: cover; transform: scale(1.06); transition: transform 1.2s var(--ease); }
+.seller-callout__media.is-revealed img { transform: none; }
 .seller-callout__media::after {
   content: ""; position: absolute; inset: 0;
   background: linear-gradient(to right, rgba(15, 14, 13, .68) 0%, rgba(15, 14, 13, .3) 55%, rgba(15, 14, 13, .1) 100%);
@@ -604,10 +703,13 @@ svg {
   border: 1px solid rgba(255, 255, 255, .22); border-radius: var(--r-pill);
   background: var(--ink-950); color: var(--white);
   box-shadow: var(--shadow-2);
-  transition: transform .2s var(--ease), background .2s var(--ease);
+  transition: transform .25s var(--ease), background .2s var(--ease), opacity .25s var(--ease);
 }
 .whatsapp-fab:hover { transform: translateY(-2px); background: var(--ink-900); }
 .whatsapp-fab svg { width: 27px; }
+/* Se repliega mientras el buscador del inicio está en pantalla: en móvil caía
+   justo encima de su botón. WhatsApp sigue a un toque en «Hablar con un asesor». */
+.whatsapp-fab.is-tucked { opacity: 0; transform: translateY(16px) scale(.88); pointer-events: none; }
 
 /* Listado */
 .page-hero { padding-top: clamp(88px, 10vw, 150px); padding-bottom: 64px; border-bottom: 1px solid var(--line); }
@@ -859,8 +961,19 @@ svg {
   .footer-top { grid-template-columns: 1.4fr repeat(2, 1fr); }
 }
 
+/* Recorrido de la secuencia por dispositivo. En móvil se acorta mucho: una
+   secuencia larga con el pulgar es una secuencia que se salta. */
+@media (max-width: 1024px) { .hero-scene { --hero-travel: 110vh; } }
+@media (max-width: 760px) { .hero-scene { --hero-travel: 60vh; } }
+/* Apaisado corto —un teléfono girado— no da altura ni para el titular: se
+   renuncia al anclaje y el hero vuelve a crecer con su contenido. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .hero-scene { --hero-travel: 0px; height: auto; }
+  .hero { position: static; height: auto; min-height: 100svh; }
+  .hero-wordmask, .hero-veil { display: none; }
+}
+
 @media (max-width: 900px) {
-  .hero { min-height: clamp(560px, 76vh, 720px); }
   /* En vertical el texto ocupa casi todo el alto útil, así que el degradado
      tiene mucho menos recorrido para oscurecer: se sube el suelo. */
   .hero-media__scrim {
@@ -904,10 +1017,12 @@ svg {
   .brand small { font-size: .58rem; letter-spacing: .18em; }
   .header-actions { gap: 2px; }
   .header-heart { display: none; }
-  .hero { min-height: clamp(520px, 82vh, 660px); }
   .hero-lede { font-size: var(--text-lg); }
   .hero-actions { display: grid; }
   .hero-actions .button { width: 100%; }
+  /* El pie sube lo justo para no quedar bajo el botón flotante de WhatsApp,
+     que en esta anchura cae encima de su extremo derecho. */
+  .hero-inner { padding-bottom: 82px; }
   .hero-media__caption { margin-top: 26px; font-size: var(--text-2xs); }
   .hero-media__caption span:first-child { max-width: 60%; }
   .hero-search { margin-top: -34px; }
@@ -927,8 +1042,13 @@ svg {
   .zone-row__thumb { width: 76px; height: 56px; }
   .zone-row > svg { display: none; }
   .zone-row:hover, .zone-row:focus-visible { padding-inline: var(--space-3); }
-  .guidance-steps > div { padding: 22px 0; }
-  .guidance-steps h3 { font-size: 1.5rem; }
+  .guidance-steps { padding-left: 24px; }
+  .guidance-step { padding: 22px 0; }
+  .guidance-step::before { left: -29px; top: 32px; }
+  .guidance-step h3 { font-size: 1.5rem; }
+  /* La palabra ocupa casi todo el ancho: la frase necesita bajar menos. */
+  .hero-wordmask { --wm-gap: 17vw; }
+  .hero-wordmask__phrase { font-size: var(--text-xs); }
   .seller-callout__media { min-height: 62vw; }
   .seller-callout > .page-shell { padding-bottom: 56px; }
   .contact-close__grid { gap: 42px; }
@@ -976,25 +1096,108 @@ svg {
   .whatsapp-fab { right: 16px; bottom: 16px; }
 }
 
-/* Movimiento discreto */
-[data-reveal] { opacity: 0; transform: translateY(14px); transition: opacity .55s var(--ease), transform .55s var(--ease); }
-[data-reveal].is-revealed { opacity: 1; transform: none; }
-/* Apertura por recorte para las dos imágenes grandes del inicio. */
-[data-reveal] .featured-lead__media img, [data-reveal].featured-lead .featured-lead__media img {
-  clip-path: inset(0 0 12% 0); transition: clip-path .8s var(--ease);
+/* Revelado al entrar en pantalla
+ * Un solo observador (`Reveal`) y las variantes en CSS. La variante viaja en el
+ * valor del atributo, de modo que `data-reveal` a secas sigue funcionando en
+ * todas las páginas que no se han tocado. El objetivo es que el recorrido deje
+ * de ser el mismo `translateY(14px)` en cada sección: los titulares se mueven
+ * poco, las tarjetas más, las fotos no se mueven —se descubren— y el panel del
+ * vendedor entra de lado. */
+[data-reveal] {
+  opacity: 0;
+  transform: translateY(var(--reveal-y, 18px));
+  transition:
+    opacity .6s var(--ease) var(--reveal-delay, 0s),
+    transform .7s var(--ease) var(--reveal-delay, 0s),
+    clip-path .9s var(--ease) var(--reveal-delay, 0s);
 }
-[data-reveal].is-revealed .featured-lead__media img,
-[data-reveal].featured-lead.is-revealed .featured-lead__media img { clip-path: inset(0 0 0 0); }
-.stagger.is-revealed > * { animation: rise .45s var(--ease) backwards; }
-.stagger.is-revealed > *:nth-child(2) { animation-delay: .07s; }
-.stagger.is-revealed > *:nth-child(3) { animation-delay: .14s; }
-.stagger.is-revealed > *:nth-child(4) { animation-delay: .21s; }
-.stagger.is-revealed > *:nth-child(5) { animation-delay: .28s; }
-.stagger.is-revealed > *:nth-child(6) { animation-delay: .35s; }
-@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+[data-reveal].is-revealed { opacity: 1; transform: none; }
+
+[data-reveal="head"] { --reveal-y: 16px; }
+[data-reveal="calm"] { --reveal-y: 12px; }
+[data-reveal="zones"] { --reveal-y: 20px; }
+[data-reveal="steps"] { --reveal-y: 24px; }
+[data-reveal="panel"] { --reveal-y: 26px; --reveal-delay: .2s; }
+[data-reveal="cards"] { --reveal-y: 28px; }
+
+/* Máscaras: la caja no se desplaza, se descubre de un lado al otro.
+ * El recorte vive en `.mask-inner`, no en el elemento que lleva `data-reveal`:
+ * un `clip-path` que deja la caja a cero anula la intersección que mide el
+ * observador y el elemento se quedaría oculto para siempre esperando su turno. */
+[data-reveal="mask-right"], [data-reveal="mask-left"] { opacity: 1; transform: none; }
+.mask-inner { position: absolute; inset: 0; }
+[data-reveal="mask-right"] > .mask-inner,
+[data-reveal="mask-left"] > .mask-inner { transition: clip-path .95s var(--ease) var(--reveal-delay, 0s); }
+[data-reveal="mask-right"] > .mask-inner { clip-path: inset(0 100% 0 0); }
+[data-reveal="mask-left"] > .mask-inner { clip-path: inset(0 0 0 100%); }
+[data-reveal].is-revealed > .mask-inner { clip-path: inset(0 0 0 0); }
+
+/* Entrada lateral: el panel llega desde el lado contrario al de la máscara. */
+[data-reveal="from-left"] { transform: translateX(-34px); }
+
+/* Zonas: número, nombre, conteo y descripción entran en ese orden, y cada fila
+   arranca algo después que la anterior. Todos los retardos son de CSS. */
+.zone-list li { --row-delay: 0s; }
+.zone-list li:nth-child(2) { --row-delay: .12s; }
+.zone-list li:nth-child(3) { --row-delay: .24s; }
+.zone-list li:nth-child(4) { --row-delay: .36s; }
+[data-reveal="zones"] .zone-row__num,
+[data-reveal="zones"] .zone-row__count,
+[data-reveal="zones"] .zone-row__copy,
+[data-reveal="zones"] .zone-row__thumb { opacity: 0; }
+[data-reveal="zones"] .zone-row__num { transition: opacity .5s var(--ease) var(--row-delay); }
+[data-reveal="zones"] .zone-row__thumb { transition: opacity .6s var(--ease) calc(var(--row-delay) + .14s); }
+[data-reveal="zones"] .zone-row__count { transition: opacity .5s var(--ease) calc(var(--row-delay) + .2s); }
+[data-reveal="zones"] .zone-row__copy { transition: opacity .5s var(--ease) calc(var(--row-delay) + .28s); }
+[data-reveal="zones"] .zone-row__name > span {
+  transform: translateY(105%);
+  transition: transform .75s var(--ease) calc(var(--row-delay) + .08s);
+}
+[data-reveal="zones"].is-revealed .zone-row__num { opacity: .5; }
+[data-reveal="zones"].is-revealed .zone-row__count { opacity: .8; }
+[data-reveal="zones"].is-revealed .zone-row__copy { opacity: .6; }
+[data-reveal="zones"].is-revealed .zone-row__thumb { opacity: 1; }
+[data-reveal="zones"].is-revealed .zone-row__name > span { transform: none; }
+
+/* Escalonados. `.stagger` es para rejillas de tarjetas —24 a 32 px de
+   recorrido—; `.stagger-in` para pilas de texto, donde ese mismo salto sería
+   aparatoso. */
+.stagger.is-revealed > * { animation: rise .5s var(--ease) backwards; }
+.stagger.is-revealed > *:nth-child(2) { animation-delay: .09s; }
+.stagger.is-revealed > *:nth-child(3) { animation-delay: .18s; }
+.stagger.is-revealed > *:nth-child(4) { animation-delay: .27s; }
+.stagger.is-revealed > *:nth-child(5) { animation-delay: .36s; }
+.stagger.is-revealed > *:nth-child(6) { animation-delay: .45s; }
+.stagger-in.is-revealed > * { animation: riseSoft .5s var(--ease) backwards; }
+.stagger-in.is-revealed > *:nth-child(1) { animation-delay: .06s; }
+.stagger-in.is-revealed > *:nth-child(2) { animation-delay: .12s; }
+.stagger-in.is-revealed > *:nth-child(3) { animation-delay: .18s; }
+.stagger-in.is-revealed > *:nth-child(4) { animation-delay: .24s; }
+.stagger-in.is-revealed > *:nth-child(5) { animation-delay: .3s; }
+.stagger-in.is-revealed > *:nth-child(6) { animation-delay: .36s; }
+.stagger-in.is-revealed > *:nth-child(7) { animation-delay: .42s; }
+@keyframes rise { from { opacity: 0; transform: translateY(26px); } }
+@keyframes riseSoft { from { opacity: 0; transform: translateY(13px); } }
+
+/* Movimiento reducido
+ * Sin anclaje, sin parallax, sin escalas grandes y sin nada que dependa de que
+ * una animación llegue a ejecutarse: todo el contenido se muestra de entrada. */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .hero-scene { --hero-travel: 0px; height: auto; }
+  .hero { position: static; height: auto; min-height: clamp(560px, 82svh, 780px); }
+  .hero-wordmask, .hero-veil { display: none; }
   [data-reveal] { opacity: 1; transform: none; }
-  [data-reveal] .featured-lead__media img { clip-path: none; }
+  [data-reveal] > .mask-inner { clip-path: none; }
+  [data-reveal="zones"] .zone-row__num { opacity: .5; }
+  [data-reveal="zones"] .zone-row__count { opacity: .8; }
+  [data-reveal="zones"] .zone-row__copy { opacity: .6; }
+  [data-reveal="zones"] .zone-row__thumb { opacity: 1; }
+  [data-reveal="zones"] .zone-row__name > span { transform: none; }
+  .seller-callout__media img { transform: none; }
+  /* El estado activo de los pasos lo pone el scroll; sin él, se dan por vistos. */
+  .guidance-steps__rail-fill { transform: scaleY(1); }
+  .guidance-step h3 { color: var(--ink-950); }
+  .guidance-step::before { background: var(--ink-950); border-color: var(--ink-950); }
 }

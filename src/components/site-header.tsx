@@ -27,14 +27,45 @@ export function SiteHeader({ locale, overlay = false }: { locale: Locale; overla
   const { ids } = useFavorites();
   const es = locale === "es";
 
-  // El header se vuelve sólido al bajar: en fichas largas la navegación
-  // y el CTA de contacto siguen disponibles.
+  /*
+   * El header se vuelve sólido al bajar: en fichas largas la navegación y el
+   * CTA de contacto siguen disponibles.
+   *
+   * Con el hero convertido en secuencia anclada, un umbral fijo de 40 px ya no
+   * sirve en el inicio: la barra pasaba a papel a los dos dedos de scroll y se
+   * quedaba en tinta oscura sobre una fotografía oscura durante toda la
+   * transición. Cuando hay escena, el umbral es el 86 % de su recorrido, justo
+   * cuando entra el velo claro que da paso al buscador.
+   */
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40);
+    let threshold = 40;
+
+    const measure = () => {
+      const scene = document.querySelector<HTMLElement>(".hero-scene");
+      if (!scene) {
+        threshold = 40;
+        return;
+      }
+      const start = scene.offsetTop;
+      const end = start + scene.offsetHeight - window.innerHeight;
+      threshold = Math.max(40, start + (end - start) * 0.86);
+    };
+
+    const onScroll = () => setScrolled(window.scrollY > threshold);
+    const onResize = () => {
+      measure();
+      onScroll();
+    };
+
+    measure();
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+    window.addEventListener("resize", onResize);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
+    };
+  }, [pathname]);
 
   /*
    * Sin bloqueo de scroll aquí, a propósito. `useScrollLock` pone

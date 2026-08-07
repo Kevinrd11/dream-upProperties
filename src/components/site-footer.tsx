@@ -8,7 +8,7 @@ export function SiteFooter({ locale }: { locale: Locale }) {
   const es = locale === "es";
   return (
     <footer className="site-footer">
-      <div className="footer-top page-shell">
+      <div className="footer-top page-shell" data-reveal="calm">
         <div className="footer-brand">
           <span className="brand-word">DREAM<span>UP</span></span><small>properties</small>
           <p>{es ? "Propiedades, inversión y acompañamiento local en Costa Rica." : "Properties, investment and local guidance in Costa Rica."}</p>

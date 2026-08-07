@@ -12,6 +12,7 @@ import {
 import { ContactDirect } from "./contact-direct";
 import { FavoriteButton } from "./favorite-button";
 import { FavoritesGrid } from "./favorites-grid";
+import { HomeMotion } from "./home-motion";
 import { LeadForm } from "./lead-form";
 import { PropertyCard } from "./property-card";
 import { PropertyExplorer } from "./property-explorer";
@@ -21,6 +22,7 @@ import { SearchBar } from "./search-bar";
 import { ShareButton } from "./share-button";
 import { SiteFooter } from "./site-footer";
 import { SiteHeader } from "./site-header";
+import { SplitLines } from "./split-lines";
 import { WhatsAppFab } from "./whatsapp-fab";
 import { Photo } from "./photo";
 import { OrganizationSchema, PropertySchema } from "./structured-data";
@@ -68,51 +70,98 @@ export function HomePage({ locale }: { locale: Locale }) {
     <PageFrame locale={locale} overlay>
       <main id="main">
         {/*
-          Hero a sangre: la foto ocupa el bloque entero y el texto se ancla
-          abajo sobre un doble gradiente. Antes era una rejilla 50/50 con un
-          panel negro plano al lado de la imagen.
+          Hero a sangre convertido en secuencia: `.hero-scene` es el recorrido
+          de scroll y `.hero` se queda anclada dentro con `position: sticky`
+          —no con el `pin` de ScrollTrigger, que envolvería el bloque y haría
+          saltar al buscador—. `HomeMotion` sólo lee el progreso. Sin ese
+          JavaScript, y con movimiento reducido, la escena vale una pantalla y
+          el hero se comporta como cualquier otra sección.
+
+          Una sola fotografía, no un carrusel: el pie muestra la propiedad de
+          esa foto y nada puede cambiarla a mitad de la transición.
         */}
-        <section className="hero">
-          <div className="hero-media">
-            <Photo
-              src="/images/casa-rise-1.jpg"
-              alt={es ? "Residencia contemporánea con piscina y vista al océano en Costa Rica" : "Contemporary residence with pool and ocean view in Costa Rica"}
-              fill
-              priority
-              sizes="100vw"
-            />
-            <div className="hero-media__scrim" />
-          </div>
-          <div className="hero-inner page-shell">
-            <div className="hero-copy__inner">
-              <p className="eyebrow">Dream Up Properties · Costa Rica</p>
-              <h1>{es ? "Propiedades en venta en Guanacaste y La Fortuna." : "Properties for sale in Guanacaste and La Fortuna."}</h1>
-              <p className="hero-lede">
-                {es
-                  ? `Consulte ubicación, precio y características de ${available.length} propiedades disponibles antes de coordinar una visita.`
-                  : `Review location, price and features for ${available.length} available properties before arranging a visit.`}
-              </p>
-              <div className="hero-actions">
-                <Link className="button button--light" href={listingPath(locale)}>{t.explore}<ArrowIcon /></Link>
-                <a className="button button--ghost-light" href={whatsappUrl()} target="_blank" rel="noreferrer">{t.advisor}</a>
-              </div>
+        <div className="hero-scene">
+          <section className="hero hero-intro">
+            <div className="hero-media" data-hero="media">
+              <Photo
+                src="/images/casa-rise-1.jpg"
+                alt={es ? "Residencia contemporánea con piscina y vista al océano en Costa Rica" : "Contemporary residence with pool and ocean view in Costa Rica"}
+                fill
+                priority
+                sizes="100vw"
+              />
             </div>
-            <p className="hero-media__caption">
-              <span>{lead?.title[locale]}</span>
-              <span>{lead?.location[locale]}</span>
-            </p>
-          </div>
-        </section>
+            {/* Fuera de .hero-media a propósito: la foto escala, el gradiente no. */}
+            <div className="hero-media__scrim" data-hero="scrim" />
+
+            {/*
+              Máscara tipográfica. El recorte se hace con un <mask> dentro del
+              propio SVG —no con `mask-image` de CSS, irregular en Safari—: un
+              rectángulo de tinta cubre la pantalla y la palabra queda como
+              hueco, así que lo que se ve dentro de las letras es la misma
+              fotografía del hero, sin volver a descargarla ni recortarla.
+              `textLength` fija el ancho, de modo que DREAMUP encaja igual en
+              390 px que en 2560 sin una sola consulta de medios.
+            */}
+            <div className="hero-wordmask" data-hero="wordmask" aria-hidden="true">
+              <svg className="hero-wordmask__svg" viewBox="0 0 100 24" preserveAspectRatio="xMidYMid meet" focusable="false">
+                <defs>
+                  <mask id="du-wordmask" maskUnits="userSpaceOnUse" x="-400" y="-400" width="900" height="824">
+                    <rect x="-400" y="-400" width="900" height="824" fill="#ffffff" />
+                    <g data-hero="glyphs">
+                      <text className="hero-wordmask__text" x="9" y="12" textLength="82" lengthAdjust="spacing" dominantBaseline="central" fontSize="16.6" fill="#000000">
+                        <tspan>DREAM</tspan><tspan fontWeight="300">UP</tspan>
+                      </text>
+                    </g>
+                  </mask>
+                </defs>
+                <rect x="-400" y="-400" width="900" height="824" fill="#0f0e0d" mask="url(#du-wordmask)" />
+              </svg>
+              <p className="hero-wordmask__phrase" data-hero="phrase">
+                {es ? "Propiedades, inversión y acompañamiento local en Costa Rica." : "Properties, investment and local guidance in Costa Rica."}
+              </p>
+            </div>
+
+            {/* Velo de papel: el hero cede al fondo claro sin corte. */}
+            <div className="hero-veil" data-hero="veil" />
+
+            <div className="hero-inner page-shell">
+              <div className="hero-copy__inner">
+                <p className="eyebrow" data-hero="eyebrow">Dream Up Properties · Costa Rica</p>
+                <SplitLines
+                  data-hero="title"
+                  text={es ? "Propiedades en venta en Guanacaste y La Fortuna." : "Properties for sale in Guanacaste and La Fortuna."}
+                />
+                <p className="hero-lede" data-hero="lede">
+                  {es
+                    ? `Consulte ubicación, precio y características de ${available.length} propiedades disponibles antes de coordinar una visita.`
+                    : `Review location, price and features for ${available.length} available properties before arranging a visit.`}
+                </p>
+                <div className="hero-actions" data-hero="actions">
+                  <Link className="button button--light" href={listingPath(locale)}>{t.explore}<ArrowIcon /></Link>
+                  <a className="button button--ghost-light" href={whatsappUrl()} target="_blank" rel="noreferrer">{t.advisor}</a>
+                </div>
+              </div>
+              <p className="hero-media__caption" data-hero="caption">
+                <span>{lead?.title[locale]}</span>
+                <span>{lead?.location[locale]}</span>
+              </p>
+            </div>
+          </section>
+        </div>
+        <HomeMotion />
 
         {/* La búsqueda se monta sobre el borde inferior del hero: primer solape
-            blanco sobre negro y transición entre el hero y el inventario. */}
+            blanco sobre negro y transición entre el hero y el inventario. Queda
+            por encima de la escena anclada, así que ni se esconde detrás ni
+            salta cuando la secuencia termina. */}
         <div className="hero-search page-shell">
           <SearchBar locale={locale} />
         </div>
 
         <section className="featured section-pad">
           <div className="page-shell">
-            <div className="section-heading" data-reveal>
+            <div className="section-heading" data-reveal="head">
               <div>
                 <p className="section-kicker">{es ? "Inventario destacado" : "Featured inventory"}</p>
                 <h2>{es ? "Tres propiedades para comparar con detalle." : "Three properties to compare in detail."}</h2>
@@ -125,7 +174,9 @@ export function HomePage({ locale }: { locale: Locale }) {
           {lead && <FeaturedLead property={lead} locale={locale} />}
           {restFeatured.length > 0 && (
             <div className="page-shell">
-              <div className="property-grid property-grid--two stagger" data-reveal>
+              {/* Recorrido de 28 px y entrada escalonada: las secundarias no
+                  comparten el desplazamiento de los titulares. */}
+              <div className="property-grid property-grid--two stagger" data-reveal="cards">
                 {restFeatured.map((property) => (
                   <PropertyCard key={property.id} property={property} locale={locale} />
                 ))}
@@ -141,19 +192,25 @@ export function HomePage({ locale }: { locale: Locale }) {
         */}
         <section className="zone-index section-pad">
           <div className="page-shell">
-            <div className="section-heading" data-reveal>
+            <div className="section-heading" data-reveal="head">
               <div>
                 <p className="section-kicker">{es ? "Explorar por zona" : "Explore by area"}</p>
                 <h2>{es ? "Empiece por el lugar, no por una lista interminable." : "Start with the place, not an endless list."}</h2>
               </div>
             </div>
-            <ol className="zone-list" data-reveal>
+            {/*
+              Cada fila se revela por partes —número, nombre, conteo,
+              descripción— y el nombre sube desde debajo de un recorte, como el
+              titular del hero. Los retardos son de CSS: una fila no necesita
+              JavaScript para escalonarse.
+            */}
+            <ol className="zone-list" data-reveal="zones">
               {activeDestinations.map((destination, index) => (
                 <li key={destination.id}>
                   <Link className="zone-row" href={`${listingPath(locale)}?region=${destination.id}`}>
                     <span className="zone-row__num" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
                     <span>
-                      <span className="zone-row__name">{destination.title[locale]}</span>
+                      <span className="zone-row__name"><span>{destination.title[locale]}</span></span>
                       {/* El conteo va junto al nombre, no en una columna aparte:
                           en móvil esa columna desaparecía y con ella el único
                           dato real de la fila. */}
@@ -164,8 +221,13 @@ export function HomePage({ locale }: { locale: Locale }) {
                       </span>
                       <span className="zone-row__copy">{destination.copy[locale]}</span>
                     </span>
+                    {/* El interior sobresale un 12 % por arriba y por abajo:
+                        es el margen que consume el parallax sin descubrir
+                        bordes vacíos. */}
                     <span className="zone-row__thumb">
-                      <Photo src={destination.image} alt="" fill sizes="128px" />
+                      <span className="zone-row__thumb-inner">
+                        <Photo src={destination.image} alt="" fill sizes="128px" />
+                      </span>
                     </span>
                     <ArrowIcon />
                   </Link>
@@ -176,8 +238,8 @@ export function HomePage({ locale }: { locale: Locale }) {
         </section>
 
         <section className="guidance section-pad">
-          <div className="page-shell guidance-grid" data-reveal>
-            <div className="guidance-intro">
+          <div className="page-shell guidance-grid">
+            <div className="guidance-intro" data-reveal="head">
               <p className="section-kicker">{es ? "Antes de consultar" : "Before you enquire"}</p>
               <h2>{es ? "Información concreta para una decisión importante." : "Concrete information for an important decision."}</h2>
               <p>
@@ -187,16 +249,27 @@ export function HomePage({ locale }: { locale: Locale }) {
               </p>
               <Link className="text-link" href={pagePath(locale, "about")}>{es ? "Conocer cómo trabajamos" : "Learn how we work"}<ArrowIcon /></Link>
             </div>
-            <div className="guidance-steps">
-              <div>
+            {/*
+              Los tres pasos como progresión: un raíl cuyo relleno avanza con el
+              scroll y un estado por paso al entrar en el área activa. El raíl
+              es vertical, no horizontal, porque la sección apila los pasos en
+              una columna junto al texto de entrada; ponerlo en horizontal
+              obligaría a rehacer la composición de la banda entera.
+              Sin JavaScript los tres pasos quedan en su estado activo.
+            */}
+            <div className="guidance-steps" data-reveal="steps">
+              <span className="guidance-steps__rail" aria-hidden="true">
+                <span className="guidance-steps__rail-fill" />
+              </span>
+              <div className="guidance-step">
                 <h3>{es ? "Compare con claridad" : "Compare clearly"}</h3>
                 <p>{es ? "Revise precio, ubicación, dormitorios, baños y fotografías sin solicitar primero los datos básicos." : "Review price, location, bedrooms, bathrooms and photographs before requesting basic details."}</p>
               </div>
-              <div>
+              <div className="guidance-step">
                 <h3>{es ? "Consulte con referencia" : "Enquire with context"}</h3>
                 <p>{es ? "Cada mensaje desde una ficha incluye la propiedad y su referencia para responder con precisión." : "Every message from a property page includes its name and reference for a precise response."}</p>
               </div>
-              <div>
+              <div className="guidance-step">
                 <h3>{es ? "Confirme y coordine" : "Confirm and arrange"}</h3>
                 <p>{es ? "Verifique disponibilidad y condiciones actuales antes de coordinar una visita presencial o remota." : "Confirm current availability and conditions before arranging an in-person or remote visit."}</p>
               </div>
@@ -204,13 +277,17 @@ export function HomePage({ locale }: { locale: Locale }) {
           </div>
         </section>
 
-        {/* Panel sólido anclado sobre la foto a sangre: segundo solape. */}
+        {/* Panel sólido anclado sobre la foto a sangre: segundo solape. La foto
+            se descubre con una máscara que avanza desde la derecha y la imagen
+            cede una pizca de escala; el panel entra desde el lado contrario. */}
         <section className="seller-callout">
-          <div className="seller-callout__media">
-            <Photo src="/images/sell-property.jpg" alt={es ? "Residencia presentada por Dream Up Properties" : "Residence presented by Dream Up Properties"} fill sizes="100vw" />
+          <div className="seller-callout__media" data-reveal="mask-left">
+            <div className="mask-inner">
+              <Photo src="/images/sell-property.jpg" alt={es ? "Residencia presentada por Dream Up Properties" : "Residence presented by Dream Up Properties"} fill sizes="100vw" />
+            </div>
           </div>
           <div className="page-shell">
-            <div className="seller-callout__panel" data-reveal>
+            <div className="seller-callout__panel" data-reveal="from-left">
               <p className="section-kicker">{es ? "Para propietarios" : "For owners"}</p>
               <h2>{es ? "¿Está considerando vender una propiedad?" : "Considering selling a property?"}</h2>
               <p>{es ? "Conversemos sobre valoración, fotografía, presentación y el perfil de comprador adecuado para su propiedad." : "Let’s discuss valuation, photography, presentation and the right buyer profile for your property."}</p>
@@ -219,15 +296,19 @@ export function HomePage({ locale }: { locale: Locale }) {
           </div>
         </section>
 
+        {/* El cierre es deliberadamente más tranquilo que el hero: el titular y
+            los datos entran escalonados y el formulario sin animación propia. */}
         <section className="contact-close section-pad">
-          <div className="page-shell contact-close__grid" data-reveal>
-            <div className="contact-close__intro">
+          <div className="page-shell contact-close__grid">
+            <div className="contact-close__intro stagger-in" data-reveal="head">
               <p className="section-kicker">{es ? "Contacto" : "Contact"}</p>
               <h2>{es ? "Cuéntenos qué propiedad está evaluando." : "Tell us which property you are considering."}</h2>
               <p>{es ? "Puede escribir por WhatsApp, llamar o dejar una consulta breve." : "You can message us on WhatsApp, call or leave a short enquiry."}</p>
               <ContactDirect locale={locale} />
             </div>
-            <LeadForm locale={locale} />
+            <div data-reveal="calm">
+              <LeadForm locale={locale} />
+            </div>
           </div>
         </section>
       </main>
@@ -244,17 +325,29 @@ export function HomePage({ locale }: { locale: Locale }) {
 function FeaturedLead({ property, locale }: { property: Property; locale: Locale }) {
   const t = copy[locale];
   return (
-    <div className="featured-lead" data-reveal>
-      <div className="featured-lead__media">
-        <Photo
-          src={property.images[0]}
-          alt={property.title[locale]}
-          fill
-          priority
-          sizes="(max-width: 900px) 100vw, 62vw"
-        />
+    <div className="featured-lead">
+      {/*
+        La foto entra primero, con un recorte rectangular que se abre de
+        izquierda a derecha; el panel llega después. Son dos `data-reveal`
+        distintos y no uno solo porque el orden —imagen, luego información— es
+        justamente lo que se pedía.
+
+        El recorte va en `.mask-inner` y no en el elemento observado: un
+        `clip-path` que deja la caja en cero anula también la intersección que
+        mide el observador, así que el elemento nunca llegaría a revelarse.
+      */}
+      <div className="featured-lead__media" data-reveal="mask-right">
+        <div className="mask-inner">
+          <Photo
+            src={property.images[0]}
+            alt={property.title[locale]}
+            fill
+            priority
+            sizes="(max-width: 900px) 100vw, 62vw"
+          />
+        </div>
       </div>
-      <div className="featured-lead__panel">
+      <div className="featured-lead__panel stagger-in" data-reveal="panel">
         <p className="section-kicker">{locale === "es" ? "Destacada" : "Featured"}</p>
         <h3>{property.title[locale]}</h3>
         <p className="property-location"><PinIcon />{property.location[locale]}</p>
@@ -265,7 +358,7 @@ function FeaturedLead({ property, locale }: { property: Property; locale: Locale
           {property.area ? <span>{property.area} m²</span> : <span>{typeLabels[property.type][locale]}</span>}
         </div>
         <p className="featured-lead__summary">{property.short[locale]}</p>
-        <Link className="button" href={propertyPath(locale, property.slug)}>{t.view}<ArrowIcon /></Link>
+        <Link className="button button--travel" href={propertyPath(locale, property.slug)}>{t.view}<ArrowIcon /></Link>
       </div>
     </div>
   );
